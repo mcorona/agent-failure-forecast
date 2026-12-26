@@ -44,11 +44,11 @@ class ConvertTest(unittest.TestCase):
         self.assertEqual(self.out.read_text(encoding="utf-8"), "previous")
 
     def test_writes_id_text_and_positive_labels(self):
-        self.convert([record(0, "línea\n\u2028x", _1_3=1, _3_2=1), record(1)])
+        self.convert([record(0, "naïve\n\u2028x", _1_3=1, _3_2=1), record(1)])
         self.assertEqual(
             self.rows(),
             [
-                {"id": "ChatDev:0", "text": "línea\n\u2028x", "labels": ["1.3", "3.2"]},
+                {"id": "ChatDev:0", "text": "naïve\n\u2028x", "labels": ["1.3", "3.2"]},
                 {"id": "ChatDev:1", "text": "hello", "labels": []},
             ],
         )
