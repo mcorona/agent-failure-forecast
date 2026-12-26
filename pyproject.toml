@@ -1,0 +1,15 @@
+[project]
+name = "agent-failure-forecast"
+version = "0.1.0"
+description = "How early can failures of multi-agent LLM systems be predicted from their traces?"
+requires-python = ">=3.13"
+dependencies = [
+    "huggingface-hub==2.8.0",
+    "joblib==1.6.0",
+    "matplotlib==3.11.2",
+    "numpy==2.5.5",
+    "scikit-learn==1.10.0",
+]
+
+[tool.uv]
+package = false
