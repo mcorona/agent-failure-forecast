@@ -52,14 +52,18 @@ def make_folds(texts, y):
     return list(splitter.split(texts, rarest, groups))
 
 
-def fold_auroc(texts, y, train, test):
+def fit_predict(texts, y, train, test):
+    """Return the test traces x labels matrix of predicted probabilities."""
     model = make_pipeline(
         TfidfVectorizer(sublinear_tf=True, min_df=2, max_features=50_000),
         OneVsRestClassifier(LogisticRegression(max_iter=1000)),
     )
     model.fit([texts[i] for i in train], y[train])
-    scores = model.predict_proba([texts[i] for i in test])
-    return roc_auc_score(y[test], scores, average="macro")
+    return model.predict_proba([texts[i] for i in test])
+
+
+def fold_auroc(texts, y, train, test):
+    return roc_auc_score(y[test], fit_predict(texts, y, train, test), average="macro")
 
 
 def evaluate(texts, y, splits):
@@ -72,17 +76,21 @@ def summary(scores):
     return f"{scores.mean():.3f} ± {scores.std(ddof=1):.3f}"
 
 
-def main():
+def load_experiment():
+    """Return the trace ids, the model inputs by name ("10%", ... "config") and the targets."""
     with OUTPUT.open(encoding="utf-8") as file:
         rows = [json.loads(line) for line in file]
-    texts = [row["text"] for row in rows]
-    modes = targets([row["labels"] for row in rows])
-    splits = make_folds(texts, modes)
+    ids = [row["id"] for row in rows]
+    inputs = {f"{k}%": [prefix(row["text"], k) for row in rows] for k in PERCENTS}
+    inputs["config"] = [trace_id.rsplit(":", 1)[0] for trace_id in ids]
+    return ids, inputs, targets([row["labels"] for row in rows])
 
-    inputs = {f"{k}%": [prefix(text, k) for text in texts] for k in PERCENTS}
-    inputs["config"] = [row["id"].rsplit(":", 1)[0] for row in rows]
 
-    print(f"{len(rows)} traces, 5 folds, macro AUROC (mean ± std over folds)")
+def main():
+    ids, inputs, modes = load_experiment()
+    splits = make_folds(inputs["100%"], modes)
+
+    print(f"{len(ids)} traces, 5 folds, macro AUROC (mean ± std over folds)")
     print(f"{'k':<8}{'14 modes':<16}{'3 categories':<16}")
     results = {}
     for name, values in inputs.items():
